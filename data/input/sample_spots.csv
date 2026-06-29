@@ -1,0 +1,4 @@
+property_id,parent_location,station_code,reason,pid_info,zip,lat,lng,address,building name
+A123456789,B001,STATION000001,ABC,マンション,1360076,35.6701,139.8301,東京都江東区南砂7丁目,テストマンションA
+B123456789,B001,STATION000001,ABC,マンション,1360076,35.6710,139.8310,東京都江東区南砂7丁目,テストマンションB
+C123456789,B001,STATION000001,ABC,マンション,1360076,35.6695,139.8295,東京都江東区南砂8丁目,テストマンションC
