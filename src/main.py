@@ -1,4 +1,4 @@
-from csv_loader import load_csv
+from csv_loader import load_csv, load_station_master
 from distance import calculate_distance
 from station_search import search_nearby_stations
 
@@ -175,6 +175,18 @@ def find_best_route(locations, distances):
      return best_route, best_total_distance
 
 
+def add_station_distance_from_center(stations, center_location):
+     for station in stations:
+          distance = calculate_distance(
+               center_location,
+               station
+          )
+
+          station["distance_from_center"] = distance
+     
+     return stations
+
+
 def main():
     print("Route Optimizer started.")
 
@@ -221,6 +233,31 @@ def main():
     station_candidates = search_nearby_stations(
          center_location
     )
+
+    station_file = "data/master/stations.csv"
+
+    stations_from_csv = load_station_master(
+         station_file
+    )
+
+    station_from_csv = add_station_distance_from_center(
+         stations_from_csv,
+         center_location
+    )
+
+    print()
+    print("=== Stations From CSV ===")
+
+    for station in stations_from_csv:
+         print(f"Station: {station['name']}")
+         print(f"Display name: {station['display_name']}")
+         print(f"Latitude: {station['lat']}")
+         print(f"Longitude: {station['lng']}")
+         print(
+              f"Distance from center: "
+              f"{station['distance_from_center']:.3f} km"
+         )
+         print()
 
     print()
     print("=== Station Candidates ===")
