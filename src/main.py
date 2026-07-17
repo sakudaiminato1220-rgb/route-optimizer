@@ -1,6 +1,6 @@
 from csv_loader import load_csv, load_station_master
 from distance import calculate_distance
-from station_search import search_station_candidates, find_nearest_stations_from_master
+from station_search import find_nearest_stations_from_master
 
 
 def find_nearest_location(current, visited, distances):
@@ -175,6 +175,41 @@ def find_best_route(locations, distances):
      return best_route, best_total_distance
 
 
+def print_route_names(route, locations):
+     print()
+     print("=== Route Order ===")
+
+     for order, location_index in enumerate(
+          route,
+          start=1
+     ):
+          location_name = locations[location_index]["name"]
+
+          print(f"{order}. {location_name}")
+
+
+def select_station(station_candidates):
+     while True:
+          user_input = input("Select a station number: ")
+
+          try:
+               selected_number = int(user_input)
+          except ValueError:
+               print("Please enter a number.")
+               continue
+
+          if selected_number < 1 or selected_number > len(station_candidates):
+               print(
+                    f"Please enter a number from 1 to "
+                    f"{len(station_candidates)}."
+               )
+               continue
+
+          selected_index = selected_number - 1
+
+          return station_candidates[selected_index]
+
+
 def main():
     print("Route Optimizer started.")
 
@@ -216,11 +251,6 @@ def main():
     else:
          print("No locations were found.")
          return
-    
-
-    station_candidates = search_station_candidates(
-         center_location
-    )
 
     station_file = "data/master/stations.csv"
 
@@ -234,19 +264,7 @@ def main():
          limit=3
     )
 
-    print()
-    print("=== Nearest Stations From Master ===")
-
-    for station in nearest_stations_from_master:
-         print(f"Station: {station['name']}")
-         print(f"Display name: {station['display_name']}")
-         print(f"Latitude: {station['lat']}")
-         print(f"Longitude: {station['lng']}")
-         print(
-              f"Distance from center: "
-              f"{station['distance_from_center']:.3f} km"
-         )
-         print()
+    station_candidates = nearest_stations_from_master
 
     print()
     print("=== Station Candidates ===")
@@ -267,9 +285,30 @@ def main():
               f"   Distance from center: "
               f"{station['distance_from_center']:.3f} km"
          )
+     
+    selected_station = select_station(
+         station_candidates
+    )
 
-    return
+    station_location = {
+         "name": selected_station["display_name"],
+         "lat": selected_station["lat"],
+         "lng": selected_station["lng"]
+    }
 
+    locations.insert(0, station_location)
+
+    print()
+    print("=== Selected Station ===")
+    print(f"Station: {station_location['name']}")
+    print(f"Latitude: {station_location['lat']}")
+    print(f"Longitude: {station_location['lng']}")
+
+    print()
+    print("=== Locations After Station Insert ===")
+
+    for index, location in enumerate(locations):
+         print(f"{index}: {location['name']}")
 
     distances = create_distance_list(locations)
 
@@ -304,6 +343,11 @@ def main():
     print(f"Total Distance: {improved_distance:.3f} km")
     print(f"Improvement: {improvement:.3f} km")
     print(f"Improvement Rate: {improvement_rate:.1f}%")
+
+    print_route_names(
+         improved_route,
+         locations
+    )
 
 
 if __name__ == "__main__":
