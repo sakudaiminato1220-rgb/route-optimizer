@@ -42,16 +42,15 @@ def load_station_master(file_path):
                 display_name = f"{station_name}駅"
 
             station = {
+                "group_code": row.get("group_code", ""),
                 "name": station_name,
                 "display_name": display_name,
+                "station_code": row.get("station_code", ""),
+                "line_name": row.get("line_name", ""),
+                "operator": row.get("operator", ""),
                 "lat": float(row["lat"]),
                 "lng": float(row["lng"])
             }
-
-            print(f"Station: {station['name']}")
-            print(f"Display name: {station['display_name']}")
-            print(f"Latitude: {station['lat']}")
-            print(f"Longitude: {station['lng']}")
 
             stations.append(station)
 

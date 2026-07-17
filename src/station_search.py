@@ -133,3 +133,28 @@ def remove_duplicate_stations(stations):
         unique_stations.append(station)
 
     return unique_stations
+
+
+def find_nearest_stations_from_master(
+        stations,
+        center_location,
+        limit=3
+):
+    for station in stations:
+        distance = calculate_distance(
+            center_location,
+            station
+        )
+
+        station["distance_from_center"] = distance
+
+    sorted_stations = sorted(
+        stations,
+        key=lambda station: station["distance_from_center"]
+    )
+
+    return sorted_stations[:limit]
+
+
+def search_station_candidates(center_location):
+    return search_nearby_stations(center_location)
