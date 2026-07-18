@@ -1,6 +1,8 @@
 from csv_loader import load_csv, load_station_master
+from csv_exporter import export_route_to_csv, export_route_summary_to_csv
 from distance import calculate_distance
 from station_search import find_nearest_stations_from_master
+from time_estimator import calculate_walking_time
 
 
 def find_nearest_location(current, visited, distances):
@@ -228,6 +230,7 @@ def main():
 
         location = {
             "name": spot["building name"],
+            "address": spot["address"],
             "lat": lat,
             "lng": lng
         }
@@ -292,6 +295,7 @@ def main():
 
     station_location = {
          "name": selected_station["display_name"],
+         "address": "",
          "lat": selected_station["lat"],
          "lng": selected_station["lng"]
     }
@@ -344,9 +348,46 @@ def main():
     print(f"Improvement: {improvement:.3f} km")
     print(f"Improvement Rate: {improvement_rate:.1f}%")
 
+    walking_minutes = calculate_walking_time(
+         improved_distance
+    )
+
+    print(
+         f"Estimated Walking Time: "
+         f"{walking_minutes:.1f} minutes"
+    )
+
+    print()
+    print("=== Route Summary ===")
+    print(f"Total Distance: {improved_distance:.3f} km")
+    print(
+         f"Estimated Walking Time: "
+         f"{walking_minutes:.1f} minutes"
+    )
+    print(f"Improvement: {improvement:.3f} km")
+    print(f"Improvement Rate: {improvement_rate:.1f}%")
+
     print_route_names(
          improved_route,
          locations
+    )
+
+    route_output_file = "data/output/route.csv"
+    summary_output_file = "data/output/summary.csv"
+
+    export_route_to_csv(
+         improved_route,
+         locations,
+         route_output_file
+    )
+
+    export_route_summary_to_csv(
+         station_location["name"],
+         improved_distance,
+         walking_minutes,
+         improvement,
+         improvement_rate,
+         summary_output_file
     )
 
 
