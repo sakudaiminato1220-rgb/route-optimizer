@@ -13,34 +13,40 @@ def export_route_to_csv(
         newline="",
         encoding="utf-8-sig"
     ) as csv_file:
+         
+         fieldnames = [
+              "order",
+              "name",
+              "address",
+              "lat",
+              "lng"
+         ]
+
+         for location in locations:
+              for key in location.keys():
+                   if key not in fieldnames:
+                        fieldnames.append(key)
         
-        writer = csv.writer(csv_file)
+         writer = csv.DictWriter(
+              csv_file,
+              fieldnames=fieldnames
+         )
 
-        writer.writerow(
-            [
-                "order",
-                "name",
-                "address",
-                "lat",
-                "lng"
-            ]
-        )
+         writer.writeheader()
 
-        for order, location_index in enumerate(
-            route,
-            start=1
-        ):
-            location = locations[location_index]
+         for order, location_index in enumerate(
+              route,
+              start=1
+         ):
+              location = locations[location_index]
 
-            writer.writerow(
-                [
-                    order,
-                    location["name"],
-                    location["address"],
-                    round(location["lat"], 6),
-                    round(location["lng"], 6)
-                ]
-            )
+              row = dict(location)
+
+              row["order"] = order
+              row["lat"] = round(location["lat"], 6)
+              row["lng"] = round(location['lng'], 6)
+
+              writer.writerow(row)
     
     print()
     print("=== CSV Export ===")

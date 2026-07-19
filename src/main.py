@@ -225,15 +225,11 @@ def main():
     print("=== Spot List ===")
 
     for spot in spots:
-        lat = float(spot["lat"])
-        lng = float(spot["lng"])
+        location = dict(spot)
 
-        location = {
-            "name": spot["building name"],
-            "address": spot["address"],
-            "lat": lat,
-            "lng": lng
-        }
+        location["name"] = location.pop("building name")
+        location["lat"] = float(location["lat"])
+        location["lng"] = float(location['lng'])
 
         locations.append(location)
 
