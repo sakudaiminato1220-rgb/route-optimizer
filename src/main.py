@@ -1,5 +1,5 @@
-from csv_loader import load_csv, load_station_master
-from csv_exporter import export_route_to_csv, export_route_summary_to_csv
+from file_loader import load_file, load_station_master
+from file_exporter import export_results
 from distance import calculate_distance
 from station_search import find_nearest_stations_from_master
 from time_estimator import calculate_walking_time
@@ -215,7 +215,10 @@ def select_station(station_candidates):
 def main():
     print("Route Optimizer started.")
 
-    spots = load_csv("data/input/sample_spots.csv")
+    # 入力ファイル（CSVまたはExcel）
+    input_file = "data/input/sample_spots.csv"
+
+    spots = load_file(input_file)
 
     locations = []
 
@@ -368,22 +371,15 @@ def main():
          locations
     )
 
-    route_output_file = "data/output/route.csv"
-    summary_output_file = "data/output/summary.csv"
-
-    export_route_to_csv(
+    export_results(
+         input_file,
          improved_route,
          locations,
-         route_output_file
-    )
-
-    export_route_summary_to_csv(
          station_location["name"],
          improved_distance,
          walking_minutes,
          improvement,
          improvement_rate,
-         summary_output_file
     )
 
 

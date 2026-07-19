@@ -1,0 +1,304 @@
+import csv
+from pathlib import Path
+
+from openpyxl import Workbook
+
+
+def create_route_rows(
+        route,
+        locations,
+):
+    """
+    巡回順に並べた出力用データを作成する。
+    CSVとExcelの両方で使用する共通処理。
+    """
+
+    fieldnames = [
+        "order",
+        "name",
+        "address",
+        "lat",
+        "lng",
+    ]
+
+    for location in locations:
+        for key in location.keys():
+            if key not in fieldnames:
+                fieldnames.append(key)
+    
+    rows = []
+
+    for order, location_index in enumerate(
+        route,
+        start=1,
+    ):
+        location = locations[location_index]
+
+        row = dict(location)
+
+        row["order"] = order
+        row["lat"] = round(
+            location["lat"],
+            6,
+        )
+        row["lng"] = round(
+            location["lng"],
+            6,
+        )
+
+        rows.append(row)
+    
+    return fieldnames, rows
+
+
+def create_summary_rows(
+        station_name,
+        total_distance_km,
+        walking_minutes,
+        improvement_km,
+        improvement_rate,
+):
+    """
+    CSVとExcelの両方で使用する
+    ルート概要データを作成する。
+    """
+
+    fieldnames = [
+        "station_name",
+        "total_distance_km",
+        "estimated_walking_time_min",
+        "improvement_km",
+        "improvement_rate",
+    ]
+
+    row = {
+        "station_name": station_name,
+        "total_distance_km": round(
+            total_distance_km,
+            3,
+        ),
+        "estimated_walking_time_min": round(
+            walking_minutes,
+            1,
+        ),
+        "improvement_km": round(
+            improvement_km,
+            3,
+        ),
+        "improvement_rate": round(
+            improvement_rate,
+            1,
+        ),
+    }
+
+    return fieldnames, row
+
+
+def export_route_to_csv(
+        route,
+        locations,
+        output_file,
+):
+    """
+    最適化した巡回ルートをCSVへ出力する。
+    """
+
+    fieldnames, rows = create_route_rows(
+        route,
+        locations,
+    )
+
+    with open(
+        output_file,
+        mode="w",
+        newline="",
+        encoding="utf-8-sig",
+    ) as csv_file:
+        writer = csv.DictWriter(
+            csv_file,
+            fieldnames=fieldnames,
+        )
+
+        writer.writeheader()
+        writer.writerows(rows)
+
+    print()
+    print("=== CSV Export ===")
+    print(f"Saved route: {output_file}")
+    print(
+        f"Number of route points: "
+        f"{len(rows)}"
+    )
+
+
+def export_route_summary_to_csv(
+        station_name,
+        total_distance_km,
+        walking_minutes,
+        improvement_km,
+        improvement_rate,
+        output_file,
+):
+    """
+    ルート計算結果の概要をCSVへ出力する。
+    """
+
+    fieldnames, row = create_summary_rows(
+        station_name,
+        total_distance_km,
+        walking_minutes,
+        improvement_km,
+        improvement_rate,
+    )
+
+    with open(
+        output_file,
+        mode="w",
+        newline="",
+        encoding="utf-8-sig",
+    ) as csv_file:
+        writer = csv.DictWriter(
+            csv_file,
+            fieldnames=fieldnames,
+        )
+
+        writer.writeheader()
+        writer.writerow(row)
+
+
+def export_results_to_excel(
+        route,
+        locations,
+        station_name,
+        total_distance_km,
+        walking_minutes,
+        improvement_km,
+        improvement_rate,
+        output_file,
+):
+    """
+    最適化ルートと概要を、
+    1つのExcelファイルへ出力する。
+    """
+
+    route_fieldnames, route_rows = (
+        create_route_rows(
+            route,
+            locations,
+        )
+    )
+
+    summary_fieldnames, summary_row = (
+        create_summary_rows(
+            station_name,
+            total_distance_km,
+            walking_minutes,
+            improvement_km,
+            improvement_rate,
+        )
+    )
+
+    workbook = Workbook()
+
+    route_sheet = workbook.active
+    route_sheet.title = "route"
+
+    route_sheet.append(route_fieldnames)
+
+    for row in route_rows:
+        values = [
+            row.get(fieldname, "")
+            for fieldname in route_fieldnames
+        ]
+
+        route_sheet.append(values)
+
+    summary_sheet = workbook.create_sheet(
+        title="summary"
+    )
+
+    summary_sheet.append(summary_fieldnames)
+
+    summary_values = [
+        summary_row.get(fieldname, "")
+        for fieldname in summary_fieldnames
+    ]
+
+    summary_sheet.append(summary_values)
+
+    workbook.save(output_file)
+
+    print()
+    print("=== Excel Export ===")
+    print(f"Saved workbook: {output_file}")
+    print(
+        f"Number of route points: "
+        f"{len(route_rows)}"
+    )
+
+
+def export_results(
+        input_file,
+        route,
+        locations,
+        station_name,
+        total_distance_km,
+        walking_minutes,
+        improvement_km,
+        improvement_rate,
+):
+    """
+    入力ファイルと同じ形式で結果を出力する。
+    """
+
+    input_path = Path(input_file)
+    extension = input_path.suffix.lower()
+
+    if extension == ".csv":
+        route_output_file = (
+            "data/output/route.csv"
+        )
+
+        summary_output_file = (
+            "data/output/summary.csv"
+        )
+
+        export_route_to_csv(
+            route,
+            locations,
+            route_output_file,
+        )
+
+        export_route_summary_to_csv(
+            station_name,
+            total_distance_km,
+            walking_minutes,
+            improvement_km,
+            improvement_rate,
+            summary_output_file,
+        )
+
+        return
+    
+    if extension == ".xlsx":
+        excel_output_file = (
+            "data/output/optimized_route.xlsx"
+        )
+
+        export_results_to_excel(
+            route,
+            locations,
+            station_name,
+            total_distance_km,
+            walking_minutes,
+            improvement_km,
+            improvement_rate,
+            excel_output_file,
+        )
+
+        return
+    
+    raise ValueError(
+        "対応していない入力形式です。"
+        "CSVまたはExcelを指定してくだい。"
+    )
