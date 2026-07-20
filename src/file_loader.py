@@ -122,6 +122,12 @@ def prepare_spots(rows):
     """
     CSVとExcelから読み込んだ行に対して、
     共通の確認と整形を行う。
+
+    対応する列名:
+    ・building_name building name 
+      name address property_idのいずれか
+    ・lat
+    ・lng または long
     """
 
     spots = []
@@ -135,22 +141,51 @@ def prepare_spots(rows):
         if is_empty_row(row):
             continue
 
-        validate_required_columns(
-            row,
-            row_number,
-        )
+        building_name = row.get("building_name")
 
-        building_name = row["building name"]
-        latitude = row["lat"]
-        longitude = row["lng"]
+        if (
+            building_name is None
+            or str(building_name).strip() == ""
+        ):
+            building_name = row.get("building name")
+
+        if (
+            building_name is None
+            or str(building_name).strip() == ""
+        ):
+            building_name = row.get("name")
+
+        if (
+            building_name is None
+            or str(building_name).strip() == ""
+        ):
+            building_name = row.get("address")
+        
+        if (
+            building_name is None
+            or str(building_name).strip() == ""
+        ):
+            building_name = row.get("property_id")
+
+
+        latitude = row.get("lat")
+
+        longitude = row.get("lng")
+
+        if (
+            longitude is None
+            or str(longitude).strip() == ""
+        ):
+            longitude = row.get("long")
 
         if (
             building_name is None
             or str(building_name).strip() == ""
         ):
             raise ValueError(
-                f"{row_number}行目の"
-                "building nameが空です。"
+                f"{row_number}行目に"
+                "building_name building name name、"
+                "address property_idのいずれもありません。"
             )
         
         if (
@@ -166,17 +201,25 @@ def prepare_spots(rows):
             or str(longitude).strip() == ""
         ):
             raise ValueError(
-                f"{row_number}行目のlngが空です。"
+                f"{row_number}行目に"
+                "lng または long がありません。"
             )
         
+        row["building name"] = str(
+            building_name
+        ).strip()
+
+        row["lat"] = float(latitude)
+        row["lng"] = float(longitude)
+        
         print(
-            f"Building: {building_name}"
+            f"Building: {row['building name']}"
         )
         print(
-            f"Latitude: {latitude}"
+            f"Latitude: {row['lat']}"
         )
         print(
-            f"Longitude: {longitude}"
+            f"Longitude: {row['lng']}"
         )
 
         spots.append(row)

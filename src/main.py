@@ -216,7 +216,7 @@ def main():
     print("Route Optimizer started.")
 
     # 入力ファイル（CSVまたはExcel）
-    input_file = "data/input/sample_spots.csv"
+    input_file = "data/input/company_route_test_with_building_name.xlsx"
 
     spots = load_file(input_file)
 

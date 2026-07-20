@@ -11,18 +11,29 @@ def create_route_rows(
     """
     巡回順に並べた出力用データを作成する。
     CSVとExcelの両方で使用する共通処理。
+
+    出力の先頭には、
+    マンション名、住所、緯度、軽度を配置する。
     """
 
     fieldnames = [
         "order",
-        "name",
+        "building_name",
         "address",
         "lat",
         "lng",
     ]
 
+    internal_keys = {
+        "name",
+        "building name",
+    }
+
     for location in locations:
         for key in location.keys():
+            if key in internal_keys:
+                continue
+
             if key not in fieldnames:
                 fieldnames.append(key)
     
@@ -36,7 +47,31 @@ def create_route_rows(
 
         row = dict(location)
 
+        row.pop("name", None)
+        row.pop("building name", None)
+
+        building_name = location.get(
+            "building_name"
+        )
+
+        if (
+            building_name is None
+            or str(building_name).strip() == ""
+        ):
+            building_name = location.get(
+                "building name"
+            )
+        
+        if (
+            building_name is None
+            or str(building_name).strip() == ""
+        ):
+            building_name = location.get(
+                "name"
+            )
+
         row["order"] = order
+        row["building_name"] = building_name
         row["lat"] = round(
             location["lat"],
             6,
