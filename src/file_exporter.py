@@ -281,21 +281,32 @@ def export_results(
         walking_minutes,
         improvement_km,
         improvement_rate,
+        output_path,
 ):
     """
     入力ファイルと同じ形式で結果を出力する。
+
+    CSVの場合:
+        選択されたフォルダへ
+        route.csvとsummary.csvを保存する。
+    
+    Excelの場合:
+        選択されたファイルパスへ
+        optimized_route.xlsxを保存する。
     """
 
     input_path = Path(input_file)
     extension = input_path.suffix.lower()
 
+    output_path = Path(output_path)
+
     if extension == ".csv":
         route_output_file = (
-            "data/output/route.csv"
+            output_path / "route.csv"
         )
 
         summary_output_file = (
-            "data/output/summary.csv"
+            output_path / "summary.csv"
         )
 
         export_route_to_csv(
@@ -313,13 +324,14 @@ def export_results(
             summary_output_file,
         )
 
+        print(
+            f"Saved summary: "
+            f"{summary_output_file}"
+        )
+
         return
     
     if extension == ".xlsx":
-        excel_output_file = (
-            "data/output/optimized_route.xlsx"
-        )
-
         export_results_to_excel(
             route,
             locations,
@@ -328,12 +340,12 @@ def export_results(
             walking_minutes,
             improvement_km,
             improvement_rate,
-            excel_output_file,
+            output_path,
         )
 
         return
     
     raise ValueError(
         "対応していない入力形式です。"
-        "CSVまたはExcelを指定してくだい。"
+        "CSVまたはExcelを指定してください。"
     )

@@ -1,5 +1,7 @@
+from pathlib import Path
 from file_loader import load_file, load_station_master
 from file_exporter import export_results
+from file_selector import select_input_file, select_excel_output_file, select_csv_output_directory
 from distance import calculate_distance
 from station_search import find_nearest_stations_from_master
 from time_estimator import calculate_walking_time
@@ -216,7 +218,15 @@ def main():
     print("Route Optimizer started.")
 
     # 入力ファイル（CSVまたはExcel）
-    input_file = "data/input/company_route_test_with_building_name.xlsx"
+    input_file = select_input_file()
+
+    if not input_file:
+         print("ファイルが選択されなかったため、処理を終了します。")
+         return
+    
+    print(f"Selected file: {input_file}")
+
+    input_extension = Path(input_file).suffix.lower()
 
     spots = load_file(input_file)
 
@@ -371,6 +381,36 @@ def main():
          locations
     )
 
+    if input_extension == ".csv":
+         output_directory = select_csv_output_directory()
+
+         if not output_directory:
+              print(
+                   "保存先フォルダが選択されなかったため、"
+                   "出力を中止します。"
+              )
+              return
+         
+         output_path = Path(output_directory)
+     
+    elif input_extension == ".xlsx":
+         output_file = select_excel_output_file()
+
+         if not output_file:
+              print(
+                   "保存先が選択されなかったため、"
+                   "出力を中止します。"
+              )
+              return
+         
+         output_path = Path(output_file)
+     
+    else:
+         raise ValueError(
+              "対応していない入力形式です。"
+              "CSVまたはExcelを指定してください。"
+         )
+
     export_results(
          input_file,
          improved_route,
@@ -380,6 +420,7 @@ def main():
          walking_minutes,
          improvement,
          improvement_rate,
+         output_path,
     )
 
 
