@@ -43,11 +43,23 @@ def calculate_center_location(locations):
      return center_location
 
 
-def create_distance_list(locations):
+def create_distance_list(
+          locations,
+          verbose=True
+):
+     """
+     全地点間の距離データを作成する。
+
+     verboseがTrueの場合は、
+     詳細な処理内容をターミナルへ表示する。
+     """
+
+
      distances = []
 
-     print()
-     print("=== Distance List ===")
+     if verbose:
+          print()
+          print("=== Distance List ===")
 
      for i in range(len(locations)):
           for j in range(len(locations)):
@@ -67,12 +79,19 @@ def create_distance_list(locations):
 
                distances.append(distance_info)
 
-               print(f"{locations[i]['name']} → {locations[j]['name']}")
-               print(f"Distance: {distance:.3f} km")
-               print()
-    
-     print("=== Distance Data ===")
-     print(distances)
+               if verbose:
+                    print(
+                         f"{locations[i]['name']}"
+                         f"→ {locations[j]['name']}"
+                    )
+                    print(
+                         f"Distance: {distance:.3f} km"
+                    )
+                    print()
+     
+     if verbose:
+         print("=== Distance Data ===")
+         print(distances)
 
      return distances
 
@@ -150,7 +169,19 @@ def two_opt(route, distances):
      return best_route, best_distance
 
 
-def find_best_route(locations, distances):
+def find_best_route(
+          locations,
+          distances,
+          verbose=True,
+):
+     """
+     すべての開始地点を試し、
+     最も短い巡回ルートを取得する。
+
+     verboseがTrueの場合は、
+     各候補の情報をターミナルへ表示する。
+     """
+
      best_route = None
      best_total_distance = float("inf")
 
@@ -166,11 +197,12 @@ def find_best_route(locations, distances):
                distances
           )
 
-          print()
-          print("=== Route Candidate ===")
-          print(f"First Location: {first_location}")
-          print(f"Route: {route}")
-          print(f"Total Distance: {total_distance:.3f} km")
+          if verbose:
+               print()
+               print("=== Route Candidate ===")
+               print(f"First Location: {first_location}")
+               print(f"Route: {route}")
+               print(f"Total Distance: {total_distance:.3f} km")
 
           if total_distance < best_total_distance:
                best_total_distance = total_distance
@@ -323,11 +355,15 @@ def main():
     for index, location in enumerate(locations):
          print(f"{index}: {location['name']}")
 
-    distances = create_distance_list(locations)
+    distances = create_distance_list(
+         locations,
+         verbose=True,
+    )
 
     best_route, best_total_distance = find_best_route(
          locations,
-         distances
+         distances,
+         verbose=True,
     )
      
     print()
