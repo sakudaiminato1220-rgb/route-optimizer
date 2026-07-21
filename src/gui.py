@@ -901,6 +901,14 @@ def main():
 
     root = tk.Tk()
 
+    icon_path = get_resource_path(
+        "assets/route_optimizer.png"
+    )
+
+    if icon_path.exists():
+        root.app_icon = tk.PhotoImage(file=icon_path)
+        root.iconphoto(True, root.app_icon)
+
     RouteOptimizerGUI(root)
 
     root.mainloop()

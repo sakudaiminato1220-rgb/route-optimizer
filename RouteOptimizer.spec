@@ -5,7 +5,10 @@ a = Analysis(
     ['src/gui.py'],
     pathex=['src'],
     binaries=[],
-    datas=[('data/master/stations.csv', 'data/master')],
+    datas=[
+        ('data/master/stations.csv', 'data/master'),
+        ('assets/route_optimizer.png', 'assets'),
+    ],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -35,4 +38,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon='assets/route_optimizer.ico',
 )
