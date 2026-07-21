@@ -4,6 +4,7 @@ from tkinter import filedialog
 from tkinter import messagebox
 
 from file_loader import load_file, load_station_master
+from resource_path import get_resource_path
 from file_exporter import export_results
 from file_selector import (
     select_csv_output_directory,
@@ -18,10 +19,9 @@ from main import (
 from station_search import find_nearest_stations_from_master
 from time_estimator import calculate_walking_time
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-STATION_MASTER_FILE = (
-    PROJECT_ROOT / "data" / "master" / "stations.csv"
+STATION_MASTER_FILE = get_resource_path(
+    "data/master/stations.csv"
 )
 
 

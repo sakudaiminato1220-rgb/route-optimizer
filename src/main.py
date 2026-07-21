@@ -1,5 +1,6 @@
 from pathlib import Path
 from file_loader import load_file, load_station_master
+from resource_path import get_resource_path
 from file_exporter import export_results
 from file_selector import select_input_file, select_excel_output_file, select_csv_output_directory
 from distance import calculate_distance
@@ -296,7 +297,9 @@ def main():
          print("No locations were found.")
          return
 
-    station_file = "data/master/stations.csv"
+    station_file = get_resource_path(
+         "data/master/stations.csv"
+    )
 
     stations_from_csv = load_station_master(
          station_file
