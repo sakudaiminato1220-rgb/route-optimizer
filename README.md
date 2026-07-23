@@ -1,226 +1,151 @@
 # Route Optimizer
 
-CSVまたはExcelに含まれる緯度・経度をもとに、徒歩で効率よく巡回できるルートを提案するGUIアプリケーションです。
+Route Optimizer は、CSV または Excel に含まれる緯度・経度情報をもとに、
+徒歩で効率よく巡回できるルートを提案するデスクトップアプリケーションです。
 
-## 概要
+マンション外観撮影や現地調査など、
+複数の訪問先を短時間で巡回したい業務を支援することを目的として開発しました。
 
-Route Optimizerは、マンション外観撮影などの現地調査で、複数の訪問先を効率よく巡回するためのツールです。
+出発駅を選択すると、駅からすべての訪問先を巡回し、
+最後に同じ駅へ戻るルートを自動で計算します。
 
-入力ファイルから物件の緯度・経度を読み込み、周辺の駅候補を表示します。利用者が出発・到着駅を選択すると、駅から出発してすべての物件を巡回し、最後に同じ駅へ戻るルートを計算します。
+Version 3 では GUI を実装し、
+Windows・Linux の両環境で利用できる配布可能なアプリケーションとして完成しました。
 
-Version2では、緯度・経度から計算した直線距離をもとに巡回順を最適化します。
+
 
 ## 主な機能
 
-- CSVファイルの読み込み
-- Excelファイルの読み込み
-- 物件の中心地点の計算
-- 最寄り駅候補3件の表示
-- GUI上での出発・到着駅の選択
-- Nearest Neighbor法による巡回ルート作成
-- すべての開始候補を試す全開始地点探索
-- 2-optによるルート改善
-- 総距離の計算
-- 概算歩行時間の計算
-- 最適化結果の画面表示
-- CSV形式での結果保存
-- Excel形式での結果保存
-- 別のファイルを続けて処理できるリセット機能
-- 入力エラーや未選択操作に対する警告表示
-- GUI版とCLI版のログ表示の分離
-
-## ルート最適化の流れ
-
-```text
-入力ファイルを読み込む
-        ↓
-物件の中心地点を計算する
-        ↓
-最寄り駅候補を3件表示する
-        ↓
-出発・到着駅を選択する
-        ↓
-すべての開始候補を試す
-        ↓
-Nearest Neighbor法で巡回ルートを作る
-        ↓
-最も短いルートを選択する
-        ↓
-2-optでルートを改善する
-        ↓
-総距離と概算歩行時間を表示する
-        ↓
-CSVまたはExcelとして保存する
+- CSV・Excel ファイルの読み込み
+- 全国駅マスタから最寄り駅候補を表示
+- 出発駅の選択
+- 徒歩巡回ルートの自動最適化
+- 推定徒歩時間の計算
+- 最適化結果の CSV 出力
+- 最適化結果の Excel 出力
+- Windows・Linux 対応 GUI
+- PyInstaller による単体実行ファイル（.exe）対応
 
 
-起動方法
-GUI版
 
-プロジェクトルートで次のコマンドを実行します。
+## スクリーンショット
 
-python src/gui.py
+### メイン画面
+![Route Optimizer メイン画面](screenshots/main_window.png)
 
-CLI版
+### 駅選択画面
+![Route Optimizer 駅選択画面](screenshots/station_selection.png)
 
-従来のコマンドライン版も使用できます。
-
-python src/main.py
-
-GUI版では開発用の詳細ログを表示せず、CLI版では距離一覧やルート候補などの詳細ログを表示します。
+### 最適化完了画面
+![Route Optimizer 最適化完了画面](screenshots/optimization_complete.png)
 
 
-GUI版の使用方法
-「入力ファイルを選択」を押します。
-CSVまたはExcelファイルを選択します。
-「ファイルを読み込む」を押します。
-表示された駅候補から、出発・到着駅を選択します。
-「この駅を使用する」を押します。
-「ルートを最適化する」を押します。
-画面に表示された総距離や歩行時間を確認します。
-「最適化結果を保存する」を押します。
-保存先を選択します。
-続けて処理する場合は「別のファイルを処理する」を押します。
-入力ファイル
 
-対応形式は次のとおりです。
+## 動作環境
 
-CSV: .csv
-Excel: .xlsx
+### 開発環境
 
-ルート計算には、少なくとも次の情報が必要です。
+- Ubuntu 24
+- Windows 11
+- Python 3.12（Linux）
+- Python 3.11（Windows）
+- Visual Studio Code
 
-項目	内容
-building name	物件名
-address	住所
-lat	緯度
-lng	経度
+### 動作確認済み
 
-会社の入力ファイルに含まれる追加列は、可能な限り出力ファイルへ引き継ぎます。
-
-緯度または経度が空の場合は、該当行を示すエラーメッセージを表示します。
-
-出力ファイル
-Excel入力の場合
-
-1つのExcelブックとして保存します。
-
-optimized_route.xlsx
-├── route
-└── summary
-
-route シートには、巡回順、物件情報、緯度・経度などを出力します。
-
-summary シートには、次の情報を出力します。
-
-選択駅
-総距離
-概算歩行時間
-2-optによる短縮距離
-改善率
-CSV入力の場合
-
-選択したフォルダへ、次の2ファイルを保存します。
-
-route.csv
-summary.csv
-
-距離計算について
-
-Version2では、緯度・経度からHaversine式を使って直線距離を計算しています。
-
-そのため、道路、橋、横断歩道、建物、河川などは考慮されません。実際の徒歩距離とは差が生じる場合があります。
-
-現在の計算結果は、巡回順の目安として使用することを想定しています。
+- Windows 11
+- Ubuntu 24
 
 
-プロジェクト構成
-route-optimizer/
-├── data/
-│   ├── input/          # テスト用入力データ
-│   ├── master/         # 駅マスターデータ
-│   ├── output/         # テスト用出力データ
-│   └── source/         # 駅マスター作成元データ
-├── docs/               # 要件定義・設計資料
-├── scripts/            # 駅マスター作成・確認用スクリプト
-├── src/
-│   ├── gui.py          # GUI版の起動ファイル
-│   ├── main.py         # CLI版の起動ファイル
-│   └── ...             # 読み込み・計算・出力用モジュール
-├── tests/              # テストコード
-├── README.md
-├── requirements.txt
-└── .gitignore
 
+## インストール・実行方法
 
-開発環境
-OS: Ubuntu
-Editor: Visual Studio Code
-Language: Python 3.12
-GUI: Tkinter
-Version Control: Git / GitHub
-Documentation: Obsidian
-セットアップ
+### 開発者向け
 
-仮想環境を作成します。
+```bash
+git clone https://github.com/〇〇/route-optimizer.git
 
-python -m venv venv
-
-仮想環境を有効化します。
-
-Linux
-source venv/bin/activate
-Windows
-venv\Scripts\activate
-
-必要なパッケージをインストールします。
+cd route-optimizer
 
 pip install -r requirements.txt
 
+python src/gui.py
+```
 
-開発状況
-Version1 — CLI版
-完成済み。
-CSV・Excel読み込み
-駅候補検索
-ルート最適化
-歩行時間計算
-CSV・Excel出力
+### 利用者向け
 
+配布された RouteOptimizer.exe をダブルクリックして起動してください。
 
-Version1.5 — 操作性改善
-完成済み。
-入力ファイル選択ダイアログ
-保存先選択ダイアログ
-Downloadsフォルダの初期表示
-実際の業務データによる動作確認
+Python のインストールは不要です。
 
 
-Version2 — GUI版
-完成済み。
-TkinterによるGUI
-駅候補のラジオボタン表示
-ボタンの有効・無効による操作順制御
-最適化結果の画面表示
-CSV・Excel保存
-別ファイルを処理するリセット機能
-GUI用とCLI用のログ表示の分離
-CSV・Excel・不正ファイルを使った総合テスト
-Roadmap
+
+## 使い方
+
+1. RouteOptimizer を起動します。
+2. CSV または Excel ファイルを選択します。
+3. 表示された駅候補から出発駅を選択します。
+4. 「ルート最適化」を実行します。
+5. 保存先を選択し、CSV または Excel を出力します。
 
 
-Version3 — Windows配布版
-PyInstallerによる実行ファイル化
-WindowsでPythonをインストールせずに起動
-アプリケーションアイコンの設定
-配布フォルダの整理
-Windows環境での動作確認
-Version4 — 道路距離対応
-OSRMによる道路距離の利用
-直線距離と道路距離の比較
-より現実的な巡回時間の計算
-注意事項
-Version2の距離は直線距離です。
-駅マスターには国土数値情報をもとに作成したデータを使用しています。
-入力ファイルには正しい緯度・経度が必要です。
-Version2はPython環境で実行するGUI版です。
-Python不要のWindows配布版はVersion3で対応予定です。
+
+## アルゴリズム
+
+Route Optimizer は以下のアルゴリズムを組み合わせて巡回ルートを生成します。
+
+- Haversine 距離による距離計算
+- 全スタート地点探索
+- Nearest Neighbor 法
+- 2-opt によるルート改善
+- 徒歩時間の推定
+
+Version4では、Haversine 距離を OSRM による道路距離へ変更予定です。
+
+
+
+## プロジェクト構成
+
+```
+route-optimizer/
+├── assets/          # アイコン・画像
+├── data/            # 入力・出力データ
+├── docs/            # 設計資料
+├── screenshots/     # README用画像
+├── scripts/         # 補助スクリプト
+├── src/             # ソースコード
+├── tests/           # テスト
+├── README.md
+├── requirements.txt
+└── RouteOptimizer.spec
+```
+
+
+
+## 開発ロードマップ
+
+- Version 1
+  - CLI 版
+  - Haversine 距離（緯度・経度から計算する直線距離）
+  - Nearest Neighbor 法（現在地から最も近い未訪問地点を順番に選択）
+  - 2-opt
+  - CSV・Excel 出力
+
+- Version 2
+  - リファクタリング
+  - GUI 設計
+
+- Version 3
+  - GUI 完成
+  - Windows・Linux 対応
+  - PyInstaller 対応
+  - 配布可能なデスクトップアプリ化
+
+- Version 4（予定）
+  - OSRM による道路距離対応
+
+
+
+  ## ライセンス
+
+本プロジェクトは個人学習および業務改善を目的として開発しています。
