@@ -59,9 +59,93 @@ def load_csv(file_path):
     return prepare_spots(rows)
 
 
+def find_excel_header_row(sheet):
+    """
+    Excelシート内から、
+    巡回データの列名が書かれた行を探す。
+
+    戻り値はExcel上の行番号、
+    例:4行目なら4を返す。
+    """
+
+    header_aliases = {
+        "building_name",
+        "building name",
+        "name",
+        "address",
+        "property_id",
+        "lat",
+        "latitude",
+        "lng",
+        "long",
+        "longitude",
+    }
+
+    for row_number, values in enumerate(
+        sheet.iter_rows(
+            min_row=1,
+            max_row=20,
+            values_only=True,
+        ),
+        start=1,
+    ):
+        normalized_values = {
+            str(value).strip().lower()
+            for value in values
+            if value is not None
+            and str(value).strip() != ""
+        }
+
+        matched_columns = (
+            normalized_values & header_aliases
+        )
+
+        has_latitude = (
+            "lat" in normalized_values
+            or "latitude" in normalized_values
+        )
+
+        has_longitude = (
+            "lng" in normalized_values
+            or "long" in normalized_values
+            or "longitude" in normalized_values
+        )
+
+        has_name_column = any(
+            column_name in normalized_values
+            for column_name in {
+                "building_name",
+                "building name",
+                "name",
+                "address",
+                "property_id",
+            }
+        )
+
+        if (
+            has_latitude
+            and has_longitude
+            and has_name_column
+        ):
+            print(
+                "Excel header row found: "
+                f"{row_number}"
+            )
+
+            return row_number
+
+    raise ValueError(
+        "Excelファイル内に列名の行を見つけれませんでした"
+        "lat, lngまたはlong,building_nameなどの列名を確認してください"
+    )
+
+
 def load_excel(file_path):
     """
     Excelファイルの先頭シートを読み込む。
+
+    シートの先頭に説明行や空行がある場合は、
+    lat,lngまたはlongなどを含む本当のヘッダーを自動的に探す。
     """
 
     print(f"Loading Excel: {file_path}")
@@ -74,7 +158,13 @@ def load_excel(file_path):
 
     try:
         sheet = workbook.active
+
+        header_row_number = (
+            find_excel_header_row(sheet)
+        )
+
         row_iterator = sheet.iter_rows(
+            min_row=header_row_number,
             values_only=True
         )
 
@@ -115,10 +205,16 @@ def load_excel(file_path):
 
     print("Excel file opened successfully.")
 
-    return prepare_spots(rows)
+    return prepare_spots(
+        rows,
+        first_data_row=header_row_number + 1,
+    )
 
 
-def prepare_spots(rows):
+def prepare_spots(
+        rows,
+        first_data_row=2,
+):
     """
     CSVとExcelから読み込んだ行に対して、
     共通の確認と整形を行う。
@@ -134,7 +230,7 @@ def prepare_spots(rows):
 
     for row_number, original_row in enumerate(
         rows,
-        start=2,
+        start=first_data_row,
     ):
         row = dict(original_row)
 
