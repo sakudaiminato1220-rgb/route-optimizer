@@ -45,7 +45,9 @@ class RouteOptimizerGUI:
         self.loaded_locations = None
         self.station_candidates = []
         self.stations_from_master = None
-        self.station_location = None
+
+        self.start_station_location = None
+        self.goal_station_location = None
 
         self.route_locations = None
         self.optimized_route = None
@@ -54,9 +56,19 @@ class RouteOptimizerGUI:
         self.improvement = None
         self.improvement_rate = None
 
-        self.selected_station_index = tk.IntVar(
+        self.selected_start_station_index = tk.IntVar(
             value=-1
         )
+
+        self.selected_goal_station_index = tk.IntVar(
+            value=-1
+        )
+
+        self.use_different_goal_station = tk.BooleanVar(
+            value=False
+        )
+
+        self.goal_station_radio_buttons = []
 
         self.file_path_text = tk.StringVar(
             value="ファイルが選択されていません"
@@ -275,9 +287,14 @@ class RouteOptimizerGUI:
         self.loaded_locations = None
         self.station_candidates = []
         self.stations_from_master = None
-        self.station_location = None
+        self.start_station_location = None
+        self.goal_station_location = None
 
-        self.selected_station_index.set(-1)
+        self.selected_start_station_index.set(-1)
+        self.selected_goal_station_index.set(-1)
+        self.use_different_goal_station.set(False)
+
+        self.goal_station_radio_buttons = []
 
         self.reset_optimization_results()
 
@@ -351,7 +368,8 @@ class RouteOptimizerGUI:
         self.selected_file_path = Path(file_path)
         self.loaded_locations = None
         self.station_candidates = []
-        self.station_location = None
+        self.start_station_location = None
+        self.goal_station_location = None
 
         self.load_button.config(
             state="normal"
@@ -363,7 +381,11 @@ class RouteOptimizerGUI:
             state="disabled"
         )
 
-        self.selected_station_index.set(-1)
+        self.selected_start_station_index.set(-1)
+        self.selected_goal_station_index.set(-1)
+        self.use_different_goal_station.set(False)
+
+        self.goal_station_radio_buttons = []
 
         self.confirm_station_button.config(
             state="disabled"
@@ -414,23 +436,28 @@ class RouteOptimizerGUI:
 
     def display_station_candidates(self):
         """
-        取得した駅候補をラジオボタンとして画面へ表示する。
+        取得した駅候補を
+        スタート用とゴール用のラジオボタンとして画面へ表示する。
         """
 
         for widget in self.station_frame.winfo_children():
             widget.destroy()
 
-        self.selected_station_index.set(-1)
+        self.selected_start_station_index.set(-1)
+        self.selected_goal_station_index.set(-1)
+        self.use_different_goal_station.set(False)
 
-        instruction_label = tk.Label(
+        self.goal_station_radio_buttons = []
+
+        start_label = tk.Label(
             self.station_frame,
-            text="出発・到着地点にする駅を1つ選択してください",
-            font=("", 10),
+            text="スタート地点を選択してください",
+            font=("", 10, "bold"),
         )
 
-        instruction_label.pack(
+        start_label.pack(
             anchor="w",
-            pady=(0, 8),
+            pady=(0, 6),
         )
 
         for index, station in enumerate(
@@ -440,21 +467,74 @@ class RouteOptimizerGUI:
 
             distance = station["distance_from_center"]
 
-            radio_button = tk.Radiobutton(
+            start_radio_button = tk.Radiobutton(
                 self.station_frame,
                 text=(
                     f"{station_name}"
                     f" 中心から {distance:.3f} km"
                 ),
-                variable=self.selected_station_index,
+                variable=self.selected_start_station_index,
                 value=index,
-                command=self.handle_station_selection_change,
+                command=self.handle_start_station_selection_change,
                 font=("", 11),
             )
 
-            radio_button.pack(
+            start_radio_button.pack(
                 anchor="w",
                 pady=3,
+            )
+
+        different_goal_checkbutton = tk.Checkbutton(
+            self.station_frame,
+            text="ゴール駅を別に選択する",
+            variable=self.use_different_goal_station,
+            command=self.toggle_goal_station_selection,
+            font=("", 10),
+        )
+
+        different_goal_checkbutton.pack(
+            anchor="w",
+            pady=(12, 8),
+        )
+
+        goal_label = tk.Label(
+            self.station_frame,
+            text="ゴール駅を選択してください",
+            font=("", 10, "bold"),
+        )
+
+        goal_label.pack(
+            anchor="w",
+            pady=(0, 6),
+        )
+
+        for index, station in enumerate(
+            self.station_candidates
+        ):
+            station_name = station["display_name"]
+
+            distance = station["distance_from_center"]
+
+            goal_radio_button = tk.Radiobutton(
+                self.station_frame,
+                text=(
+                    f"{station_name}"
+                    f" 中心から {distance:.3f} km"
+                ),
+                variable=self.selected_goal_station_index,
+                value=index,
+                command=self.handle_goal_station_selection_change,
+                font=("", 11),
+                state="disabled",
+            )
+
+            goal_radio_button.pack(
+                anchor="w",
+                pady=3,
+            )
+
+            self.goal_station_radio_buttons.append(
+                goal_radio_button
             )
 
         self.confirm_station_button.config(
@@ -462,57 +542,156 @@ class RouteOptimizerGUI:
         )
     
 
-    def handle_station_selection_change(self):
+    def handle_start_station_selection_change(self):
         """
-        駅候補の選択が変更されたとき、
-        以前に確定した駅と最適化結果をリセットする。
+        スタート駅の選択が変更されたときの処理。
+        別のゴール駅を使用しない場合は、ゴール駅をスタート駅と同じにする。
         """
 
-        self.station_location = None
+        if not self.use_different_goal_station.get():
+            self.selected_goal_station_index.set(
+                self.selected_start_station_index.get()
+            )
+
+        self.start_station_location = None
+        self.goal_station_location = None
+
         self.reset_optimization_results()
 
         self.status_text.set(
             "駅候補を選択したので「この駅を使用する」ボタンを押してください"
         )
-    
+
+
+    def handle_goal_station_selection_change(self):
+        """
+        ゴール駅の選択が変更されたときの処理。
+        """
+
+        self.start_station_location = None
+        self.goal_station_location = None
+
+        self.reset_optimization_results()
+
+        self.status_text.set(
+            "駅候補を選択したので「この駅を使用する」ボタンを押してください"
+        )
+
+
+    def toggle_goal_station_selection(self):
+        """
+        チェックボックスの状態に応じて、
+        ゴール駅のラジオボタンを有効・無効にする。
+        """
+
+        if self.use_different_goal_station.get():
+            new_state = "normal"
+
+        else:
+            new_state = "disabled"
+
+            self.selected_goal_station_index.set(
+                self.selected_start_station_index.get()
+            )
+
+        for radio_button in self.goal_station_radio_buttons:
+            radio_button.config(
+                state=new_state
+            )
+
+        self.start_station_location = None
+        self.goal_station_location = None
+
+        self.reset_optimization_results()
+
+        self.status_text.set(
+            "駅候補を確認して"
+            "「この駅を使用する」ボタンを押してください"
+        )
+
 
     def confirm_selected_station(self):
         """
-        ラジオボタンで選択された駅を取得し、
+        選択されたスタート駅とゴール駅を取得し、
         ルート計算用の駅データとして保存する。
         """
 
-        selected_index = (
-            self.selected_station_index.get()
+        start_index = (
+            self.selected_start_station_index.get()
         )
 
-        if selected_index == -1:
+        if start_index == -1:
             messagebox.showwarning(
-                "駅未選択",
-                "出発・到着地点にする駅を選択してください",
+                "スタート駅未選択",
+                "スタート駅を選択してください",
                 parent=self.root,
             )
             return
         
-        if selected_index >= len(
+        if start_index >= len(
             self.station_candidates
         ):
             messagebox.showerror(
                 "駅選択エラー",
-                "選択された駅情報を取得できませんでした",
+                "選択されたスタート駅情報を取得できませんでした",
                 parent=self.root,
             )
             return
-        
-        selected_station = self.station_candidates[
-            selected_index
-        ]
 
-        self.station_location = {
-            "name": selected_station["display_name"],
+        if self.use_different_goal_station.get():
+            goal_index = (
+                self.selected_goal_station_index.get()
+            )
+
+            if goal_index == -1:
+                messagebox.showwarning(
+                    "ゴール駅未選択",
+                    "ゴール駅を選択してください",
+                    parent=self.root,
+                )
+                return
+
+            if goal_index >= len(
+                self.station_candidates
+            ):
+                messagebox.showerror(
+                    "駅選択エラー",
+                    "選択されたゴール駅の情報を取得できませんでした",
+                    parent=self.root,
+                )
+                return
+
+        else:
+            goal_index = start_index
+
+            self.selected_goal_station_index.set(
+                start_index
+            )
+
+        selected_start_station = (
+            self.station_candidates[start_index]
+        )
+
+        selected_goal_station = (
+            self.station_candidates[goal_index]
+        )
+
+        self.start_station_location = {
+            "name": selected_start_station[
+                "display_name"
+                ],
             "address": "",
-            "lat": selected_station["lat"],
-            "lng": selected_station["lng"],
+            "lat": selected_start_station["lat"],
+            "lng": selected_start_station["lng"],
+        }
+
+        self.goal_station_location = {
+            "name": selected_goal_station[
+                "display_name"
+            ],
+            "address": "",
+            "lat": selected_goal_station["lat"],
+            "lng": selected_goal_station["lng"],
         }
 
         self.optimize_button.config(
@@ -520,16 +699,22 @@ class RouteOptimizerGUI:
         )
 
         self.status_text.set(
-            f"選択駅: {self.station_location['name']}"
+            (
+                f"スタート駅: "
+                f"{self.start_station_location['name']} / "
+                f"ゴール駅: "
+                f"{self.goal_station_location['name']}"
+            )
         )
 
         messagebox.showinfo(
             "駅選択完了",
             (
-                "出発・到着地点を設定しました\n\n"
-                f"選択駅: {self.station_location['name']}\n"
-                f"緯度: {self.station_location['lat']}\n"
-                f"経度: {self.station_location['lng']}"
+                "スタート駅とゴール駅を設定しました\n\n"
+                f"スタート駅: "
+                f"{self.start_station_location['name']}\n"
+                f"ゴール駅: "
+                f"{self.goal_station_location['name']}"
             ),
             parent=self.root,
         )
@@ -549,10 +734,13 @@ class RouteOptimizerGUI:
             )
             return
         
-        if self.station_location is None:
+        if (
+            self.start_station_location is None
+            or self.goal_station_location is None
+        ):
             messagebox.showwarning(
                 "駅未確定",
-                "出発・到着地点にする駅を確定してください",
+                "スタート駅とゴール駅を確定してください",
                 parent=self.root,
             )
             return
@@ -586,8 +774,14 @@ class RouteOptimizerGUI:
 
             locations.insert(
                 0,
-                dict(self.station_location),
+                dict(self.start_station_location),
             )
+
+            locations.append(
+                dict(self.goal_station_location)
+            )
+
+            goal_index = len(locations) - 1
 
             distances = create_distance_list(
                 locations,
@@ -598,6 +792,7 @@ class RouteOptimizerGUI:
                 find_best_route(
                     locations,
                     distances,
+                    goal_index,
                     verbose=False,
                 )
             )
@@ -640,7 +835,8 @@ class RouteOptimizerGUI:
             self.result_text.set(
                 (
                     
-                    f"選択駅: {self.station_location['name']}\n"
+                    f"スタート駅: {self.start_station_location['name']}\n"
+                    f"ゴール駅: {self.goal_station_location['name']}\n"
                     f"物件件数: {len(self.loaded_locations)}件\n"
                     f"総距離: {self.total_distance:.3f} km\n"
                     f"概算歩行時間: {self.walking_minutes:.1f}分\n"
@@ -700,7 +896,8 @@ class RouteOptimizerGUI:
         if (
             self.optimized_route is None
             or self.route_locations is None
-            or self.station_location is None
+            or self.start_station_location is None
+            or self.goal_station_location is None
             or self.total_distance is None
             or self.walking_minutes is None
             or self.improvement is None
@@ -758,7 +955,8 @@ class RouteOptimizerGUI:
                 self.selected_file_path,
                 self.optimized_route,
                 self.route_locations,
-                self.station_location["name"],
+                self.start_station_location["name"],
+                self.goal_station_location["name"],
                 self.total_distance,
                 self.walking_minutes,
                 self.improvement,
@@ -811,7 +1009,9 @@ class RouteOptimizerGUI:
             )
             return
         
-        self.station_location = None
+        self.start_station_location = None
+        self.goal_station_location = None
+
         self.reset_optimization_results()
 
         self.restart_button.config(
@@ -859,9 +1059,14 @@ class RouteOptimizerGUI:
             self.loaded_locations = None
             self.station_candidates = []
             self.stations_from_master = None
-            self.station_location = None
+            self.start_station_location = None
+            self.goal_station_location = None
 
-            self.selected_station_index.set(-1)
+            self.selected_start_station_index.set(-1)
+            self.selected_goal_station_index.set(-1)
+            self.use_different_goal_station.set(False)
+
+            self.goal_station_radio_buttons = []
 
             self.reset_optimization_results()
 

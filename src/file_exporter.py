@@ -13,7 +13,7 @@ def create_route_rows(
     CSVとExcelの両方で使用する共通処理。
 
     出力の先頭には、
-    マンション名、住所、緯度、軽度を配置する。
+    マンション名、住所、緯度、経度を配置する。
     """
 
     fieldnames = [
@@ -87,7 +87,8 @@ def create_route_rows(
 
 
 def create_summary_rows(
-        station_name,
+        start_station_name,
+        goal_station_name,
         total_distance_km,
         walking_minutes,
         improvement_km,
@@ -99,7 +100,8 @@ def create_summary_rows(
     """
 
     fieldnames = [
-        "station_name",
+        "start_station_name",
+        "goal_station_name",
         "total_distance_km",
         "estimated_walking_time_min",
         "improvement_km",
@@ -107,7 +109,8 @@ def create_summary_rows(
     ]
 
     row = {
-        "station_name": station_name,
+        "start_station_name": start_station_name,
+        "goal_station_name": goal_station_name,
         "total_distance_km": round(
             total_distance_km,
             3,
@@ -167,7 +170,8 @@ def export_route_to_csv(
 
 
 def export_route_summary_to_csv(
-        station_name,
+        start_station_name,
+        goal_station_name,
         total_distance_km,
         walking_minutes,
         improvement_km,
@@ -179,7 +183,8 @@ def export_route_summary_to_csv(
     """
 
     fieldnames, row = create_summary_rows(
-        station_name,
+        start_station_name,
+        goal_station_name,
         total_distance_km,
         walking_minutes,
         improvement_km,
@@ -204,7 +209,8 @@ def export_route_summary_to_csv(
 def export_results_to_excel(
         route,
         locations,
-        station_name,
+        start_station_name,
+        goal_station_name,
         total_distance_km,
         walking_minutes,
         improvement_km,
@@ -225,7 +231,8 @@ def export_results_to_excel(
 
     summary_fieldnames, summary_row = (
         create_summary_rows(
-            station_name,
+            start_station_name,
+            goal_station_name,
             total_distance_km,
             walking_minutes,
             improvement_km,
@@ -276,7 +283,8 @@ def export_results(
         input_file,
         route,
         locations,
-        station_name,
+        start_station_name,
+        goal_station_name,
         total_distance_km,
         walking_minutes,
         improvement_km,
@@ -316,7 +324,8 @@ def export_results(
         )
 
         export_route_summary_to_csv(
-            station_name,
+            start_station_name,
+            goal_station_name,
             total_distance_km,
             walking_minutes,
             improvement_km,
@@ -335,7 +344,8 @@ def export_results(
         export_results_to_excel(
             route,
             locations,
-            station_name,
+            start_station_name,
+            goal_station_name,
             total_distance_km,
             walking_minutes,
             improvement_km,
