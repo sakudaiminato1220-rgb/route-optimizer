@@ -97,17 +97,41 @@ def create_distance_list(
      return distances
 
 
-def create_route(locations, distances, first_location):
-     current = 0
-     visited = [current]
-     route = [current]
+def create_route(
+          locations, 
+          distances, 
+          first_location, 
+          goal_index,
+):
+     """
+     スタート駅から指定された最初の物件へ進み、
+     未訪問の物件をNearest Neighborで巡回した後、
+     最後にゴール駅へ向かうルートを作る。
+     """
+
+     start_index = 0
+
+     current = start_index
+
+     visited = [
+          start_index,
+          goal_index,
+     ]
+
+     route = [
+          start_index,
+     ]
 
      current = first_location
      visited.append(current)
      route.append(current)
 
      while len(visited) < len(locations):
-          best_location = find_nearest_location(current, visited, distances)
+          best_location = find_nearest_location(
+               current, 
+               visited, 
+               distances,
+               )
 
           next_location = best_location["to_index"]
 
@@ -115,8 +139,7 @@ def create_route(locations, distances, first_location):
           visited.append(current)
           route.append(current)
      
-     start = 0
-     route.append(start)
+     route.append(goal_index)
 
      return route
 
@@ -173,10 +196,11 @@ def two_opt(route, distances):
 def find_best_route(
           locations,
           distances,
+          goal_index,
           verbose=True,
 ):
      """
-     すべての開始地点を試し、
+     すべての物件を最初の訪問先として試し、
      最も短い巡回ルートを取得する。
 
      verboseがTrueの場合は、
@@ -186,11 +210,15 @@ def find_best_route(
      best_route = None
      best_total_distance = float("inf")
 
-     for first_location in range(1, len(locations)):
+     for first_location in range(
+          1, 
+          goal_index,
+     ):
           route = create_route(
                locations,
                distances,
-               first_location
+               first_location,
+               goal_index,
           )
 
           total_distance = calculate_total_distance(
@@ -201,9 +229,15 @@ def find_best_route(
           if verbose:
                print()
                print("=== Route Candidate ===")
-               print(f"First Location: {first_location}")
+               print(
+                    f"First Location: "
+                    f"{first_location}"
+               )
                print(f"Route: {route}")
-               print(f"Total Distance: {total_distance:.3f} km")
+               print(
+                    f"Total Distance: "
+                    f"{total_distance:.3f} km"
+               )
 
           if total_distance < best_total_distance:
                best_total_distance = total_distance
@@ -346,6 +380,12 @@ def main():
 
     locations.insert(0, station_location)
 
+    locations.append(
+         dict(station_location)
+    )
+
+    goal_index = len(locations) - 1
+
     print()
     print("=== Selected Station ===")
     print(f"Station: {station_location['name']}")
@@ -366,6 +406,7 @@ def main():
     best_route, best_total_distance = find_best_route(
          locations,
          distances,
+         goal_index,
          verbose=True,
     )
      
@@ -454,6 +495,7 @@ def main():
          input_file,
          improved_route,
          locations,
+         station_location["name"],
          station_location["name"],
          improved_distance,
          walking_minutes,
